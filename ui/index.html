@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GithubSearch</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <div class="warning-text" id="warningText" role="status">
+    <svg class="warning-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5"></path><path d="M12 16.2v.1"></path></svg>
+    <span id="warningTextContent"></span>
+  </div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><img src="appicon.png" alt="GithubSearch"></div>
+      <div class="brand-text">
+        <div class="title-row"><h1>GithubSearch</h1><span class="version">V1.0.0</span></div>
+        <p data-i18n="brandSubtitle">搜索 Release 里可直接安装的文件</p>
+      </div>
+    </div>
+    <button class="quota" id="quotaBtn" type="button" title="查看额度说明">
+      <span class="quota-access" id="quotaAccess">匿名访问：</span>
+      <span class="quota-lines">
+        <span class="quota-name" data-i18n="quotaSearchLabel">搜索额度</span>
+        <span class="quota-count" id="quotaSearchCount">—</span>
+        <span class="quota-reset" id="quotaSearchReset">同步中…</span>
+        <span class="quota-name" data-i18n="quotaReleaseLabel">Release额度</span>
+        <span class="quota-count" id="quotaCoreCount">—</span>
+        <span class="quota-reset" id="quotaCoreReset">同步中…</span>
+      </span>
+    </button>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="search" data-i18n="navSearch">搜索</button>
+    <button class="tab" data-tab="downloads" data-i18n="navDownloads">下载</button>
+    <button class="tab" data-tab="settings" data-i18n="navSettings">设置</button>
+    <button class="tab" data-tab="about" data-i18n="navAbout">关于</button>
+  </nav>
+
+  <main class="pages">
+    <section class="page active" id="page-search">
+      <div class="search-area">
+        <div class="search-mode-row">
+          <div class="search-mode-pill" id="searchModePill">
+            <button class="mode-tab active" data-mode="keyword" data-i18n="keyword">关键字</button>
+            <button class="mode-tab" data-mode="direct" data-i18n="directLink">直链</button>
+          </div>
+        </div>
+        <div class="search-controls">
+          <label class="field grow">
+            <input id="keyword" data-i18n-placeholder="keywordPlaceholder" placeholder="输入关键字搜索" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </label>
+          <label class="limit-box" id="limitField">
+            <span class="limit-label" data-i18n="limit">返回条数</span>
+            <input id="limit" type="number" min="1" max="99" value="10">
+          </label>
+          <button class="btn primary search-btn" id="searchBtn" data-i18n="search">搜索</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="dot blue"></span><div><b id="statRepos">—</b><small data-i18n="statRepos">仓库结果</small></div></div>
+        <button class="stat stat-action" id="assetsBtn"><span class="dot purple"></span><div><b id="statAssets">—</b><small data-i18n="statAssets">安装包</small></div></button>
+        <button class="stat stat-action" id="sourceBtn"><span class="dot amber"></span><div><b id="statSource">—</b><small data-i18n="viewSource">查看源码</small></div></button>
+        <div class="stat stat-action" id="readmeBtn" role="button" tabindex="0"><span class="dot green"></span><div><span class="repo-link-module" id="readmeLinkModule" title="复制链接" aria-label="复制仓库链接"><b id="readmeRepo" class="stat-link">—</b></span><small data-i18n="viewRepo">查看仓库</small></div></div>
+      </div>
+
+      <div class="workspace">
+        <section class="panel repo-panel">
+          <div class="panel-head">
+            <h2 data-i18n="searchResults">搜索结果</h2>
+            <span id="repoCount" class="muted">还没搜索</span>
+          </div>
+          <div class="list scroll" id="repoList">
+            <div class="empty" data-i18n-html="searchEmptyHtml">在上方输入关键字，按回车搜索<br><span>默认按仓库简介匹配；带冒号时按 GitHub 原生语法</span></div>
+          </div>
+        </section>
+
+        <section class="panel detail-panel">
+          <div class="panel-head">
+            <h2 id="detailTitle" data-i18n="packages">安装包</h2>
+            <button class="btn ghost small-btn readme-refresh" id="readmeRefreshBtn" data-i18n="refreshReadme" hidden>刷新</button>
+          </div>
+          <div class="detail-scroll scroll" id="detailBody">
+            <div class="empty" data-i18n-html="detailEmptyHtml">点左边任意一行仓库，这里列出它的安装包<br><span>绿色 = 有可直接安装的文件</span></div>
+          </div>
+        </section>
+        <div class="loading" id="searchLoading">
+          <div class="loading-box">
+            <svg class="spinner" viewBox="0 0 50 50" aria-hidden="true">
+              <circle class="track" cx="25" cy="25" r="20"></circle>
+              <circle class="arc" cx="25" cy="25" r="20"></circle>
+            </svg>
+            <div class="loading-text" id="searchLoadingText" data-i18n="loadingText">正在Github上查找该资源.</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <section class="page" id="page-downloads">
+      <div class="page-head">
+        <div><h2 data-i18n="downloadsTitle">下载</h2></div>
+        <div class="page-head-actions">
+          <button class="btn ghost" id="directDownloadBtn" data-i18n="directDownload">直链下载</button>
+          <button class="btn ghost" id="clearHistory" data-i18n="clearHistory">清空历史</button>
+        </div>
+      </div>
+      <div class="download-grid">
+        <section class="panel">
+          <div class="panel-head"><h2 data-i18n="activeDownloads">正在下载</h2><span class="muted" id="activeCount">0 个任务</span></div>
+          <div class="list scroll" id="activeList"><div class="empty" data-i18n="noActiveDownloads">暂无正在下载的任务</div></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2 data-i18n="downloadHistory">下载记录</h2><span class="muted" id="historyCount">0 条记录</span></div>
+          <div class="history-table-head">
+            <span data-i18n="colName">名称</span><span data-i18n="colTime">下载时间</span><span data-i18n="colSize">大小</span><span data-i18n="colStatus">状态</span><span></span>
+          </div>
+          <div class="list scroll" id="historyList"><div class="empty" data-i18n="noHistory">暂无下载记录</div></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="page-head">
+        <div><h2 data-i18n="settingsTitle">设置</h2></div>
+        <div class="head-actions">
+          <button class="btn ghost" id="resetSettings" data-i18n="resetSettings">恢复默认</button>
+          <button class="btn primary" id="saveSettings" data-i18n="saveSettings">保存设置</button>
+        </div>
+      </div>
+      <div class="settings-scroll scroll">
+        <div class="settings-grid">
+          <section class="card settings-card">
+            <h3 data-i18n="settingsOptions">设置选项</h3>
+            <div class="form-row two">
+              <div>
+                <label data-i18n="language">界面语言</label>
+                <select id="setLanguage">
+                  <option value="en">English</option>
+                  <option value="zh-CN">简体中文</option>
+                  <option value="zh-TW">繁體中文</option>
+                  <option value="de">Deutsch</option>
+                  <option value="ru">Русский</option>
+                  <option value="ja">日本語</option>
+                </select>
+              </div>
+              <div>
+                <label data-i18n="downloadLimit">下载限速</label>
+                <div class="speed-row">
+                  <input id="setSpeed" type="number" min="0" max="1048576" step="0.1" value="0">
+                  <select id="setSpeedUnit">
+                    <option value="kb">KB/s</option>
+                    <option value="mb">MB/s</option>
+                    <option value="gb">GB/s</option>
+                    <option value="none" data-i18n="unlimited">无上限</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <label data-i18n="downloadDir">下载目录</label>
+              <div class="inline"><input id="setDir"><button class="btn ghost" id="setBrowse" data-i18n="browse">浏览…</button></div>
+            </div>
+            <div class="form-row">
+              <label data-i18n="searchPriorityLabel">关键字优先级</label>
+              <div id="searchRuleBar" class="search-rule-bar"></div>
+              <p class="hint" data-i18n="searchPriorityHint">勾选表示匹配该项，未勾选表示不匹配；拖动调整优先级。</p>
+            </div>
+<p class="hint" data-i18n="limitHint">对之后开始的下载生效，单线程与分段下载都按总速度限制。</p>
+            <label class="check"><input id="setTray" type="checkbox"> <span data-i18n="trayCheck">关闭窗口时最小化到托盘，后台继续运行</span></label>
+          </section>
+
+          <section class="card settings-card">
+            <h3 data-i18n="accountOptional">GitHub 账户（可选）</h3>
+            <div class="form-row">
+              <label data-i18n="patLabel">GitHub 访问令牌 PAT</label>
+              <div class="inline">
+                <input id="setToken" type="password" data-i18n-placeholder="patPlaceholder" placeholder="不填也能用，填了可提高额度">
+                <button class="btn ghost" id="tokenHistoryBtn" data-i18n="tokenHistoryButton">历史添加令牌</button>
+              </div>
+            </div>
+            <div class="token-guide token-guide-open">
+              <div class="token-guide-title" data-i18n="tokenGuideTitle">怎么获取 GitHub 令牌</div>
+              <ol>
+                <li data-i18n="tokenGuide1">打开 <b>github.com/settings/tokens</b>（登录后从右上角头像 → Settings → Developer settings 进入）。</li>
+                <li data-i18n="tokenGuide2">点 <b>Generate new token</b>，选 Classic 或 Fine-grained 都可以。</li>
+                <li data-i18n="tokenGuide3">Classic 勾选 <b>public_repo</b>；Fine-grained 选公开仓库的只读权限即可。</li>
+                <li data-i18n="tokenGuide4">生成后复制 <b>ghp_…</b> 开头的令牌。令牌只显示一次，关掉页面就看不到。</li>
+                <li data-i18n="tokenGuide5">粘贴到上方输入框，点右上角的“保存设置”。保存后可在“历史添加令牌”里一键复制。</li>
+              </ol>
+              <p data-i18n="tokenGuideNote">令牌只保存在本机，不要发给别人；如果怀疑泄露，去 GitHub 页面撤销并重新生成。</p>
+            </div>
+          </section>
+        </div>
+
+        <section class="card notes">
+          <h3 data-i18n="notesTitle">说明</h3>
+          <ul>
+            <li data-i18n="notes1">下载限速可选 KB/s、MB/s、GB/s 或无上限，修改后对下一次下载生效。</li>
+            <li data-i18n="notes2">关闭到托盘后，双击托盘图标恢复窗口。</li>
+            <li data-i18n="notes3">下载会优先走最快镜像，失败自动换线，支持断点续传。</li>
+            <li data-i18n="notes4">下载目录、限速和托盘选项保存在 %APPDATA%\GithubSearch\token.json。</li>
+          </ul>
+        </section>
+
+      </div>
+    </section>
+
+    <section class="page" id="page-about">
+      <div class="page-head"><div><h2 data-i18n="aboutTitle">关于</h2></div></div>
+      <div class="about-layout">
+        <section class="card about-software">
+          <div class="about-hero">
+            <img class="about-logo" src="appicon.png" alt="GithubSearch">
+            <div class="about-hero-main">
+              <h2>GithubSearch <span class="version">V1.0.0</span></h2>
+              <p data-i18n="aboutTagline">搜索 Release 并直接安装文件的桌面工具</p>
+              <p class="about-author-line" data-i18n="aboutAuthor">作者：咩有保护费的小羊</p>
+            </div>
+          </div>
+          <p class="about-intro" data-i18n="aboutIntro">GithubSearch 用于搜索 GitHub 仓库的 Release 文件，筛选不同平台的安装包，并支持下载管理。</p>
+          <div class="about-stat-grid">
+            <div class="about-stat"><strong>V1.0.0</strong><span data-i18n="aboutStatVersion">当前版本</span></div>
+            <div class="about-stat"><strong>5</strong><span data-i18n="aboutStatPlatforms">支持平台</span></div>
+            <div class="about-stat"><strong>6</strong><span data-i18n="aboutStatLanguages">界面语言</span></div>
+          </div>
+          <h3 class="about-section-title" data-i18n="aboutPlatformsTitle">支持安装包下载</h3>
+          <div class="about-platform-tags"><span>Windows</span><span>macOS</span><span>Linux</span><span>Android</span><span>Harmony</span></div>
+          <p class="about-share" data-i18n="aboutShare">如果这个工具帮到了你，欢迎分享给需要的人</p>
+        </section>
+      </div>
+    </section>
+      </div>
+    </section>
+      </div>
+    </section>
+      </div>
+    </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="directDownloadModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="directDownload">直链下载</h3>
+        <button class="modal-close" id="directDownloadClose" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label data-i18n="directLink">直链</label>
+          <input id="directUrlInput" data-i18n-placeholder="directDownloadPlaceholder" placeholder="复制完整文件链接直接添加下载任务" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="directDownloadCancel" data-i18n="cancel">取消</button>
+        <button class="btn download-btn" id="directDownloadStart" data-i18n="download">下载</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="quotaModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="quotaTitle">额度说明</h3>
+        <button class="modal-close" id="quotaModalClose" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body quota-guide">
+        <h4 data-i18n="quotaSearch">搜索额度</h4>
+        <p data-i18n="quotaSearchDesc">用于在 GitHub 搜索仓库，一次关键字搜索消耗 1 次。</p>
+        <p data-i18n="quotaAnonMin">匿名访问：10 次/分钟，每 60 秒重置一次。</p>
+        <p data-i18n="quotaAcctMin">账户访问：30 次/分钟，每 60 秒重置一次。</p>
+        <h4 data-i18n="quotaRelease">Release额度</h4>
+        <p data-i18n="quotaReleaseDesc">用于查询仓库最新版本和安装包，每查询一个仓库消耗 1 次。</p>
+        <p data-i18n="quotaAnonHour">匿名访问：60 次/小时，每 1 小时重置一次。</p>
+        <p data-i18n="quotaAcctHour">账户访问：5000 次/小时，每 1 小时重置一次。</p>
+      </div>
+      <div class="modal-foot"><span class="hint" data-i18n="quotaFooter">额度按GitHub站点设置访问限额，右上角为额度重置时长</span></div>
+    </div>
+  </div>
+
+  <div class="modal" id="quotaWarningModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="quotaWarningTitle">额度已用完</h3>
+        <button class="modal-close" id="quotaWarningClose" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="quotaWarningBody"></div>
+      <div class="modal-foot"><button class="btn primary" id="quotaWarningOk" data-i18n="close">关闭</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="tokenModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="tokenHistoryTitle">历史添加令牌</h3>
+        <button class="modal-close" id="tokenModalClose" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="tokenHistoryList"></div>
+      <div class="modal-foot">
+        <span class="hint" data-i18n="tokenHistoryFoot">只显示本机记录过的令牌；复制按钮可一键复制完整令牌。</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
