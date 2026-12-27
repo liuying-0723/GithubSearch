@@ -71,43 +71,6 @@
 | 网络 | `reqwest`（blocking）、`serde_json`、HTTP Range 断点续传 |
 | 加密 | Windows DPAPI（`CryptProtectData` / `CryptUnprotectData`） |
 
-## 从源码构建
-
-前置：Rust（MSVC 工具链）+ WebView2 Runtime。
-
-```powershell
-# 1) 编译内核
-cd src-tauri
-cargo build --release
-# 产物：target\release\ghsearch-tauri.exe
-
-# 2) 打包为单文件（需要 .NET Framework 的 csc.exe）
-powershell -ExecutionPolicy Bypass -File launcher\build-launcher.ps1 `
-  -Core src-tauri\target\release\ghsearch-tauri.exe `
-  -Loader src-tauri\target\release\WebView2Loader.dll `
-  -Out ..\GithubSearch.exe
-```
-
-脚本会用 gzip 压缩核心 exe 与 `WebView2Loader.dll`，再用 C# `csc` 将其作为资源嵌入启动器，输出单文件 `GithubSearch.exe`。
-
-## 目录结构
-
-```
-GithubSearch-Source/
-  ui/                       前端界面（HTML / CSS / JavaScript）
-    index.html  styles.css  app.js  i18n.js  appicon.png
-  src-tauri/                Rust + Tauri 后端
-    src/main.rs             搜索、Release 解析、下载、设置、令牌与历史
-    tauri.conf.json         窗口与产品配置
-    app.manifest            Windows Common Controls v6 / DPI
-    build.rs                Tauri 构建脚本
-    icons/                  应用图标
-    Cargo.toml              Rust 依赖
-  launcher/
-    Launcher.cs             单文件启动器（C#）
-    build-launcher.ps1      把核心 exe + WebView2Loader 打包成一个 exe
-  README.md
-```
 
 ## 说明与免责
 
