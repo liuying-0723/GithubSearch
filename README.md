@@ -32,15 +32,16 @@
 ## 运行环境
 
 - Windows 10 / 11（x64）
+- MacOS 26.7及以上
 - **Microsoft Edge WebView2 Runtime**（Win10/11 一般已自带；缺失时请安装微软官方运行时）
 - **.NET Framework 4.x**（Windows 自带，单文件启动器需要）
 
 ## 下载与使用
 
-1. 到 **Releases** 下载单文件 `GithubSearch.exe`，双击运行。
-2. 首次运行会把程序内核释放到 `%LOCALAPPDATA%\GithubSearch\app`。
-3. 顶部输入关键字或粘贴仓库链接 → 回车搜索 → 点选左侧仓库查看安装包 → 点「下载」。
-4. 在「设置」里可配置下载目录、限速、界面语言、GitHub PAT 以及关键字匹配规则。
+1. 到 **Releases** 下载单文件 `GithubSearch.exe`或`GithubSearch.dmg`，双击运行。
+3. 首次运行会把程序内核释放到 `%LOCALAPPDATA%\GithubSearch\app`。
+4. 顶部输入关键字或粘贴仓库链接 → 回车搜索 → 点选左侧仓库查看安装包 → 点「下载」。
+5. 在「设置」里可配置下载目录、限速、界面语言、GitHub PAT 以及关键字匹配规则。
 
 ## 平台识别规则
 
